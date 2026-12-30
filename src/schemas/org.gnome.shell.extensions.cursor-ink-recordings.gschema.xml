@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.cursor-ink" path="/org/gnome/shell/extensions/cursor-ink/">
+  <schema id="org.gnome.shell.extensions.cursor-ink-recordings" path="/org/gnome/shell/extensions/cursor-ink-recordings/">
+    <key name="only-while-recording" type="b">
+      <default>true</default>
+      <summary>Show the effects only while the screen is being recorded</summary>
+      <description>When off, the ring and click ripples are always shown, like the original Cursor Ink.</description>
+    </key>
+    <key name="include-screen-sharing" type="b">
+      <default>true</default>
+      <summary>Also show the effects while the screen is shared</summary>
+      <description>Apps such as Kooha and OBS, and video calls, capture the screen through screen sharing. Turn this off to react only to recordings GNOME labels as recordings.</description>
+    </key>
     <key name="show-ring" type="b">
       <default>true</default>
       <summary>Show a ring around the pointer</summary>

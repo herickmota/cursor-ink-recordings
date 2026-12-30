@@ -3,7 +3,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_DIR="${SCRIPT_DIR}/src"
-EXTENSION_PATH="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/cursor-ink@mknap.com"
+UUID="$(sed -n 's/^ *"uuid": *"\([^"]*\)".*/\1/p' "${SOURCE_DIR}/metadata.json")"
+EXTENSION_PATH="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/${UUID}"
 
 if (( EUID == 0 )); then
     printf 'Run this script as your desktop user, without sudo.\n' >&2
@@ -24,5 +25,6 @@ glib-compile-schemas --strict "${STAGING_DIR}/schemas"
 mkdir -p -- "$EXTENSION_PATH"
 cp -R -- "${STAGING_DIR}/." "$EXTENSION_PATH/"
 
-printf 'Installed Cursor Ink to %s\n' "$EXTENSION_PATH"
-printf 'Log out and back in, then enable Cursor Ink in the Extensions app.\n'
+printf 'Installed Cursor Ink for Recordings to %s\n' "$EXTENSION_PATH"
+printf 'Log out and back in, then enable it in the Extensions app:\n'
+printf '  gnome-extensions enable %s\n' "$UUID"

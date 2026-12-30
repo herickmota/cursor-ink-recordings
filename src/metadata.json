@@ -1,15 +1,15 @@
 {
-  "uuid": "cursor-ink@mknap.com",
-  "name": "Cursor Ink",
-  "description": "A pointer highlight ring and click ripples for presentations and screen recordings.",
+  "uuid": "cursor-ink-recordings@herick-mota",
+  "name": "Cursor Ink for Recordings",
+  "description": "Shows a pointer ring and click ripples only while you record or share your screen, so viewers can see what you click. Based on Cursor Ink by Michael Knap.",
   "shell-version": [
     "48",
     "49",
     "50",
     "51"
   ],
-  "settings-schema": "org.gnome.shell.extensions.cursor-ink",
-  "url": "https://github.com/michaelknap/cursor-ink",
-  "version": 2,
-  "version-name": "0.1.1"
+  "settings-schema": "org.gnome.shell.extensions.cursor-ink-recordings",
+  "url": "https://github.com/YOUR_GITHUB_USERNAME/cursor-ink-recordings",
+  "version": 1,
+  "version-name": "0.1.0"
 }

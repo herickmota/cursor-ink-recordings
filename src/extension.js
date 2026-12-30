@@ -1,3 +1,8 @@
+// Cursor Ink for Recordings
+// Based on Cursor Ink by Michael Knap (https://github.com/michaelknap/cursor-ink),
+// MIT License. Adds a mode that shows the effects only while the screen is
+// being recorded or shared.
+
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -12,10 +17,12 @@ const BUTTON_MASK = Clutter.ModifierType.BUTTON1_MASK |
 const SAMPLE_INTERVAL_MS = 16;
 const MAX_RIPPLES = 12;
 
-export default class CursorInkExtension extends Extension {
+export default class CursorInkRecordingsExtension extends Extension {
     enable() {
         this._ripples = new Set();
+        this._captureHandles = new Set();
         this._timerId = 0;
+        this._active = false;
 
         this._settings = this.getSettings();
         this._tracker = global.backend.get_cursor_tracker();
@@ -41,11 +48,45 @@ export default class CursorInkExtension extends Extension {
             'position-invalidated', () => this._syncPointer(),
             'visibility-changed', () => this._syncPointer(),
             this._layer);
+
+        // GNOME's own recorder (Ctrl+Shift+Alt+R or the screenshot UI).
+        Main.screenshotUI?.connectObject('notify::screencast-in-progress',
+            () => this._syncEffects(), this._layer);
+
+        // Every screen capture session, including recorders that go through
+        // the screen-sharing portal (Kooha, OBS) and video calls. GNOME marks
+        // each session as a recording or a screen share.
+        global.backend.get_remote_access_controller?.()?.connectObject(
+            'new-handle', (controller, handle) => this._onCaptureHandle(handle),
+            this._layer);
+
         this._updateSettings();
+    }
+
+    _onCaptureHandle(handle) {
+        this._captureHandles.add(handle);
+        handle.connectObject('stopped', () => {
+            this._captureHandles?.delete(handle);
+            this._syncEffects();
+        }, this._layer);
+        this._syncEffects();
+    }
+
+    _isCapturing() {
+        if (Main.screenshotUI?.screencast_in_progress)
+            return true;
+
+        for (const handle of this._captureHandles) {
+            if (handle.is_recording || this._includeSharing)
+                return true;
+        }
+        return false;
     }
 
     _updateSettings() {
         const s = this._settings;
+        this._onlyWhileRecording = s.get_boolean('only-while-recording');
+        this._includeSharing = s.get_boolean('include-screen-sharing');
         this._showRing = s.get_boolean('show-ring');
         this._showClicks = s.get_boolean('show-clicks');
         this._ringSize = s.get_int('ring-size');
@@ -56,11 +97,19 @@ export default class CursorInkExtension extends Extension {
         this._color = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#FFD54F';
         this._ring.set_size(this._ringSize, this._ringSize);
         this._ring.set_style(this._ringStyle(this._ringSize, this._ringWidth));
-        this._lastX = NaN;
-        this._lastY = NaN;
-        this._syncPointer();
+        this._syncEffects();
+    }
 
-        if (this._showClicks && !this._timerId) {
+    // Starts or stops the ring and the click sampling to match the settings
+    // and whether a recording is running.
+    _syncEffects() {
+        if (!this._layer)
+            return;
+
+        this._active = !this._onlyWhileRecording || this._isCapturing();
+        const sampleClicks = this._showClicks && this._active;
+
+        if (sampleClicks && !this._timerId) {
             // Enabling while a button is held must not synthesize a click.
             this._previousButtons = global.get_pointer()[2] & BUTTON_MASK;
             this._timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT,
@@ -68,12 +117,16 @@ export default class CursorInkExtension extends Extension {
                     this._sampleClicks();
                     return GLib.SOURCE_CONTINUE;
                 });
-        } else if (!this._showClicks) {
+        } else if (!sampleClicks) {
             if (this._timerId)
                 GLib.Source.remove(this._timerId);
             this._timerId = 0;
             this._clearRipples();
         }
+
+        this._lastX = NaN;
+        this._lastY = NaN;
+        this._syncPointer();
     }
 
     _ringStyle(diameter, thickness) {
@@ -83,7 +136,8 @@ export default class CursorInkExtension extends Extension {
     }
 
     _syncPointer(x, y) {
-        const visible = this._showRing && this._tracker.get_pointer_visible();
+        const visible = this._active && this._showRing &&
+            this._tracker.get_pointer_visible();
         if (this._ring.visible !== visible)
             this._ring.visible = visible;
         if (!visible)
@@ -161,11 +215,14 @@ export default class CursorInkExtension extends Extension {
         this._timerId = 0;
         this._clearRipples();
         this._ring?.destroy();
+        // Destroying the layer also disconnects every signal it owns.
         this._layer?.destroy();
         this._layer = null;
         this._ring = null;
         this._tracker = null;
         this._settings = null;
         this._ripples = null;
+        this._captureHandles = null;
+        this._active = false;
     }
 }

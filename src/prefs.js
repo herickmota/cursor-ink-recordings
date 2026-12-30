@@ -1,3 +1,7 @@
+// Cursor Ink for Recordings — preferences.
+// Based on Cursor Ink by Michael Knap (https://github.com/michaelknap/cursor-ink),
+// MIT License.
+
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
@@ -22,12 +26,34 @@ function spinRow(settings, key, title, subtitle, min, max, step) {
     return row;
 }
 
-export default class CursorInkPreferences extends ExtensionPreferences {
+export default class CursorInkRecordingsPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         window._settings = settings;
-        const page = new Adw.PreferencesPage({title: 'Cursor Ink'});
+        const page = new Adw.PreferencesPage({title: 'Cursor Ink for Recordings'});
         window.add(page);
+
+        const when = new Adw.PreferencesGroup({
+            title: 'When to show',
+            description: 'GNOME\'s recorder (Ctrl+Shift+Alt+R) always counts as recording.',
+        });
+        page.add(when);
+        const onlyWhileRecording = new Adw.SwitchRow({
+            title: 'Only while recording',
+            subtitle: 'Turn off to show the ring and ripples all the time',
+        });
+        settings.bind('only-while-recording', onlyWhileRecording, 'active',
+            Gio.SettingsBindFlags.DEFAULT);
+        when.add(onlyWhileRecording);
+        const includeSharing = new Adw.SwitchRow({
+            title: 'Include screen sharing',
+            subtitle: 'Needed for Kooha and OBS; also shows the effects during video calls',
+        });
+        settings.bind('include-screen-sharing', includeSharing, 'active',
+            Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('only-while-recording', includeSharing, 'sensitive',
+            Gio.SettingsBindFlags.GET);
+        when.add(includeSharing);
 
         const ring = new Adw.PreferencesGroup({title: 'Cursor ring'});
         page.add(ring);
