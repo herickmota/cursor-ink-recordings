@@ -51,7 +51,7 @@ GNOME Shell 48–51 on Wayland or X11. Developed and tested on Ubuntu 26.04
 ## Installation
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/cursor-ink-recordings.git
+git clone https://github.com/herickmota/cursor-ink-recordings.git
 cd cursor-ink-recordings
 ./install.sh
 ```
